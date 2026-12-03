@@ -74,7 +74,8 @@ namespace ReflowLink.Services {
                     transport = new SimulatedPc410(s.Address, s.SimulatorSpeed, s.Units, s.SimulatorLimit);
                 } else {
                     if (string.IsNullOrWhiteSpace(s.PortName)) throw new InvalidOperationException("Select a serial port first.");
-                    transport = new SerialTransport(new SerialSettings {
+                    // Shared: a second PC410 may sit on the same port at another address.
+                    transport = SharedSerialTransport.Acquire(new SerialSettings {
                         PortName = s.PortName,
                         BaudRate = s.BaudRate,
                         DataBits = 7,

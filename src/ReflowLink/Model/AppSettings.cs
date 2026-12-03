@@ -373,7 +373,7 @@ namespace ReflowLink.Model {
         /// relay, switched by rewriting alarm 2 (A2). ReflowLink regulates the bed.
         /// </summary>
         SinglePc410,
-        /// <summary>A second PC410 with its own serial port controls the bed.</summary>
+        /// <summary>A second PC410 controls the bed, on its own serial port or the same port at another address.</summary>
         SecondPc410,
     }
 

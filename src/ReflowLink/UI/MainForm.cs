@@ -251,9 +251,11 @@ namespace ReflowLink.UI {
                 SetStatus("Top IR controller disconnected", StatusKind.Normal);
                 return;
             }
+            // Both controllers may share a port (multidrop), but not an address on it.
             if (!_state.Settings.UseSimulator && _bedDevice.IsConnected && !_bedDevice.IsSimulator &&
-                string.Equals(_state.Settings.PortName, _state.Settings.Bed.PortName, StringComparison.OrdinalIgnoreCase)) {
-                DarkDialog.Error(this, "Same serial port", $"{_state.Settings.PortName} is already used by the Bed Heat controller. Each PC410 needs its own serial port; choose another one under Top IR Connection in Settings.");
+                string.Equals(_state.Settings.PortName, _state.Settings.Bed.PortName, StringComparison.OrdinalIgnoreCase) &&
+                _state.Settings.Address == _state.Settings.Bed.Address) {
+                DarkDialog.Error(this, "Same port and address", $"The Bed Heat controller already uses address {_state.Settings.Address:00} on {_state.Settings.PortName}. Two PC410s on one port need different addresses; change the address under Top IR Connection in Settings.");
                 return;
             }
             try {
@@ -284,8 +286,10 @@ namespace ReflowLink.UI {
             }
             if (!_state.DualBed) return;
             var bed = _state.Settings.Bed;
-            if (!bed.UseSimulator && _device.IsConnected && !_device.IsSimulator && string.Equals(bed.PortName, _state.Settings.PortName, StringComparison.OrdinalIgnoreCase)) {
-                DarkDialog.Error(this, "Same serial port", $"{bed.PortName} is already used by the Top IR controller. Each PC410 needs its own serial port; choose another one under Bed Heat Connection in Settings.");
+            // Both controllers may share a port (multidrop), but not an address on it.
+            if (!bed.UseSimulator && _device.IsConnected && !_device.IsSimulator && string.Equals(bed.PortName, _state.Settings.PortName, StringComparison.OrdinalIgnoreCase) &&
+                bed.Address == _state.Settings.Address) {
+                DarkDialog.Error(this, "Same port and address", $"The Top IR controller already uses address {bed.Address:00} on {bed.PortName}. Two PC410s on one port need different addresses; change the address under Bed Heat Connection in Settings.");
                 return;
             }
             try {

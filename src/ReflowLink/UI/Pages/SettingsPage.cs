@@ -96,7 +96,7 @@ namespace ReflowLink.UI.Pages {
             Row(stf, "Hold time unit", _dwellUnit, "Profiles are always edited in seconds.");
             Row(stf, "", _stationNotes, null);
             Row(stf, "Bed heat", _bedMode, "Single PC410: the bed thermocouple on IN2 and the bed controller's output through OUT2, regulated by ReflowLink. "
-                + "Second PC410: a controller of its own, with its own serial port.");
+                + "Second PC410: a controller of its own, on its own serial port or on the same port at another address.");
             FitCard(station, stf);
 
             // ---------------------------------------------------------------- connections
@@ -286,10 +286,10 @@ namespace ReflowLink.UI.Pages {
 
             c.Card = Card(title, subtitle);
             c.Form = Form(c.Card);
-            Row(c.Form, "Serial port", portRow, "USB-to-RS232 adapters appear as COM ports. Each PC410 needs its own port.");
+            Row(c.Form, "Serial port", portRow, "USB-to-RS232 adapters appear as COM ports. Two PC410s can share a port (RS485 bus) if their addresses differ.");
             Row(c.Form, "Baud rate", c.Baud, "Must match the controller's communication setting.");
             Row(c.Form, "Data format", new ThemedLabel("7 data bits · even parity · 1 stop bit", Theme.Body, Theme.Text), "Fixed: required by the PC410 protocol.");
-            Row(c.Form, "Device address", address, "Controller address 0–99 (often 1).");
+            Row(c.Form, "Device address", address, "Controller address 0–99 (often 1). On a shared port each PC410 needs its own address.");
             Row(c.Form, "Response timeout", timeout, null);
             Row(c.Form, "Retries", retries, null);
             Row(c.Form, "Poll interval", poll, "How often PV / SP / output are read.");

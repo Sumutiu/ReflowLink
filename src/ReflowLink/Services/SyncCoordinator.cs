@@ -384,12 +384,10 @@ namespace ReflowLink.Services {
             bool start = hold && state == ProgramState.Running;
             bool resume = !hold && side.AutoHeld;
             if (!start && !resume) return;
-            if (resume && state != ProgramState.Hold) {
-                // Already running again, stopped or finished: nothing to resume.
-                side.AutoHeld = false;
-                Changed?.Invoke();
-                return;
-            }
+            // A resume is always checked with the controller itself (ResumeIfHeld reads its state first): the reading
+            // passed in here can be from a poll that started before the hold went out. Trusting its "Running" forgot a
+            // hold that had landed, and the controller was never resumed (both heaters entering step 5 together, the IR
+            // held for the bed's stale step 4, SAC305 2026-12-02).
             if (side.Device.State != LinkStatus.Connected) {
                 // Can't be resumed from here any more; stop showing it as waiting.
                 if (resume) {
@@ -413,6 +411,10 @@ namespace ReflowLink.Services {
                 }
                 side.Device.PollNow();
             } catch (Exception ex) {
+                // A hold whose reply was lost may still have reached the controller. Count it as ours: if the controller
+                // is in fact still running, the next decision sees that and forgets it; left uncounted, a hold that did
+                // land is never resumed and both programs wait on each other for ever.
+                if (start && generation == _generation) side.AutoHeld = true;
                 CommandFailed?.Invoke((start ? "Couldn't hold " : "Couldn't resume ") + (side == _ir ? "the IR program: " : "the bed program: ") + ex.Message);
             } finally {
                 side.Pending = false;

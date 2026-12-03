@@ -94,6 +94,24 @@ namespace ReflowLink.Tests {
                 Throws<Pc410NakException>(() => c.Write("PV", "100"));
             });
 
+            Run("Two controllers on one serial port share the port and its lock", () => {
+                // Constructing a SerialPort doesn't open it, so no COM port is needed.
+                var a = SharedSerialTransport.Acquire(new SerialSettings { PortName = "COM250" });
+                var b = SharedSerialTransport.Acquire(new SerialSettings { PortName = "com250" });
+                True(ReferenceEquals(a.BusLock, b.BusLock), "same bus lock");
+                True(ReferenceEquals(new Pc410Client(a, 1).SyncRoot, new Pc410Client(b, 2).SyncRoot), "clients share SyncRoot");
+                Throws<InvalidOperationException>(() => SharedSerialTransport.Acquire(new SerialSettings { PortName = "COM250", BaudRate = 19200 }));
+                a.Dispose();
+                True(SharedSerialTransport.InUse("COM250"), "still held by the second handle");
+                b.Dispose();
+                True(!SharedSerialTransport.InUse("COM250"), "released with the last handle");
+                var c = SharedSerialTransport.Acquire(new SerialSettings { PortName = "COM251" });
+                var d = SharedSerialTransport.Acquire(new SerialSettings { PortName = "COM252" });
+                True(!ReferenceEquals(c.BusLock, d.BusLock), "different ports, different locks");
+                c.Dispose();
+                d.Dispose();
+            });
+
             Run("RS485 echo is ignored", () => {
                 var sim = new SimulatedPc410(1);
                 var echo = new EchoTransport(sim);

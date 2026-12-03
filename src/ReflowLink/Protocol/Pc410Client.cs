@@ -20,9 +20,11 @@ namespace ReflowLink.Protocol {
     /// <summary>
     /// Thread-safe request/response client for a single PC410 controller.
     /// All bus access goes through <see cref="SyncRoot"/>; lock it to run several requests back-to-back.
+    /// On a shared port, <see cref="SyncRoot"/> is the port's lock, common to every controller on it.
     /// </summary>
     public sealed class Pc410Client(ITransport transport, int address) : IDisposable {
-        private readonly object _sync = new();
+        // Controllers sharing a serial port (different addresses) share one lock, so their requests don't interleave.
+        private readonly object _sync = transport is SharedSerialTransport shared ? shared.BusLock : new object();
         private readonly byte[] _rx = new byte[256];
         [ThreadStatic] private static bool _pollContext;
 

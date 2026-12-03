@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Marius Sumutiu. All rights reserved.
 
 using System;
+using System.Collections.Generic;
 using System.IO.Ports;
 
 namespace ReflowLink.Protocol {
@@ -117,6 +118,98 @@ namespace ReflowLink.Protocol {
         private static int TrailingNumber(string s) {
             string p = StripNumber(s);
             return int.TryParse(s.Substring(p.Length), out int n) ? n : -1;
+        }
+    }
+
+    /// <summary>
+    /// A serial port shared by several controllers on one bus (PC410 multidrop: same port, different addresses).
+    /// Each connection gets its own handle; the port opens with the first handle and closes with the last.
+    /// <see cref="BusLock"/> is common to all handles, so one request/reply finishes before the next starts.
+    /// </summary>
+    public sealed class SharedSerialTransport : ITransport {
+        private sealed class Entry {
+            public SerialTransport Port;
+            public SerialSettings Settings;
+            public readonly object Bus = new();
+            public int Handles;
+            public int Opens;
+        }
+
+        private static readonly Dictionary<string, Entry> Ports = new(StringComparer.OrdinalIgnoreCase);
+        private static readonly object PoolLock = new();
+
+        private readonly Entry _e;
+        private bool _open;
+        private bool _disposed;
+
+        private SharedSerialTransport(Entry e) => _e = e;
+
+        /// <summary>
+        /// A handle on the port. A second handle must use the same baud rate and line settings as the first.
+        /// </summary>
+        public static SharedSerialTransport Acquire(SerialSettings s) {
+            lock (PoolLock) {
+                if (Ports.TryGetValue(s.PortName, out var e)) {
+                    var o = e.Settings;
+                    if (o.BaudRate != s.BaudRate || o.DataBits != s.DataBits || o.Parity != s.Parity || o.StopBits != s.StopBits)
+                        throw new InvalidOperationException(
+                            $"{s.PortName} is already in use at {o.BaudRate} baud by the other controller. " +
+                            "Controllers sharing a port must use the same baud rate.");
+                } else {
+                    e = new Entry { Port = new SerialTransport(s), Settings = s };
+                    Ports[s.PortName] = e;
+                }
+                e.Handles++;
+                return new SharedSerialTransport(e);
+            }
+        }
+
+        /// <summary>True if another connection holds a handle on this port.</summary>
+        public static bool InUse(string portName) {
+            lock (PoolLock) return Ports.ContainsKey(portName ?? "");
+        }
+
+        /// <summary>Common to every handle on this port: lock it for each request/reply.</summary>
+        public object BusLock => _e.Bus;
+
+        public string Name => _e.Port.Name;
+        public bool IsOpen => _open && _e.Port.IsOpen;
+
+        public void Open() {
+            lock (PoolLock) {
+                if (_open) return;
+                // The first handle opens the port (and flushes it); later ones join a port that may be mid-reply.
+                if (_e.Opens == 0) _e.Port.Open();
+                _e.Opens++;
+                _open = true;
+            }
+        }
+
+        public void Close() {
+            lock (PoolLock) {
+                if (!_open) return;
+                _open = false;
+                if (--_e.Opens == 0) _e.Port.Close();
+            }
+        }
+
+        public void DiscardInput() => _e.Port.DiscardInput();
+        public void Write(byte[] data) => _e.Port.Write(data);
+        public int ReadByte(int timeoutMs) => _e.Port.ReadByte(timeoutMs);
+
+        public void Dispose() {
+            lock (PoolLock) {
+                if (_disposed) return;
+                _disposed = true;
+                if (_open) {
+                    _open = false;
+                    if (--_e.Opens == 0) _e.Port.Close();
+                }
+                if (--_e.Handles == 0) {
+                    Ports.Remove(_e.Settings.PortName);
+                    _e.Port.Dispose();
+                }
+            }
         }
     }
 }
