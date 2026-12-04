@@ -122,6 +122,14 @@ namespace ReflowLink.Protocol {
     }
 
     /// <summary>
+    /// Commands waiting for a bus (see <see cref="Pc410Client.WaitingForBus"/>). One per bus, so on a shared port a command
+    /// for either controller makes both controllers' polls give way.
+    /// </summary>
+    public sealed class BusWaiters {
+        internal int Count;
+    }
+
+    /// <summary>
     /// A serial port shared by several controllers on one bus (PC410 multidrop: same port, different addresses).
     /// Each connection gets its own handle; the port opens with the first handle and closes with the last.
     /// <see cref="BusLock"/> is common to all handles, so one request/reply finishes before the next starts.
@@ -131,6 +139,7 @@ namespace ReflowLink.Protocol {
             public SerialTransport Port;
             public SerialSettings Settings;
             public readonly object Bus = new();
+            public readonly BusWaiters Waiters = new();
             public int Handles;
             public int Opens;
         }
@@ -171,6 +180,9 @@ namespace ReflowLink.Protocol {
 
         /// <summary>Common to every handle on this port: lock it for each request/reply.</summary>
         public object BusLock => _e.Bus;
+
+        /// <summary>Commands waiting for this port, whichever controller they're for.</summary>
+        public BusWaiters Waiters => _e.Waiters;
 
         public string Name => _e.Port.Name;
         public bool IsOpen => _open && _e.Port.IsOpen;

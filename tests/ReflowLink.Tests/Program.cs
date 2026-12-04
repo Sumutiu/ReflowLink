@@ -99,7 +99,13 @@ namespace ReflowLink.Tests {
                 var a = SharedSerialTransport.Acquire(new SerialSettings { PortName = "COM250" });
                 var b = SharedSerialTransport.Acquire(new SerialSettings { PortName = "com250" });
                 True(ReferenceEquals(a.BusLock, b.BusLock), "same bus lock");
-                True(ReferenceEquals(new Pc410Client(a, 1).SyncRoot, new Pc410Client(b, 2).SyncRoot), "clients share SyncRoot");
+                var ca = new Pc410Client(a, 1);
+                var cb = new Pc410Client(b, 2);
+                True(ReferenceEquals(ca.SyncRoot, cb.SyncRoot), "clients share SyncRoot");
+                // A command for one controller (a Stop for the bed, say) makes the other's poll give way too.
+                False(cb.CommandWaiting, "nothing waiting");
+                using (ca.WaitingForBus()) True(cb.CommandWaiting && ca.CommandWaiting, "a command for either one is seen by both");
+                False(cb.CommandWaiting, "done");
                 Throws<InvalidOperationException>(() => SharedSerialTransport.Acquire(new SerialSettings { PortName = "COM250", BaudRate = 19200 }));
                 a.Dispose();
                 True(SharedSerialTransport.InUse("COM250"), "still held by the second handle");
@@ -108,6 +114,7 @@ namespace ReflowLink.Tests {
                 var c = SharedSerialTransport.Acquire(new SerialSettings { PortName = "COM251" });
                 var d = SharedSerialTransport.Acquire(new SerialSettings { PortName = "COM252" });
                 True(!ReferenceEquals(c.BusLock, d.BusLock), "different ports, different locks");
+                using (new Pc410Client(c, 1).WaitingForBus()) False(new Pc410Client(d, 1).CommandWaiting, "and their own waiting commands");
                 c.Dispose();
                 d.Dispose();
             });

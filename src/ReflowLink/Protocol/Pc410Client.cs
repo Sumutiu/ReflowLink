@@ -36,18 +36,20 @@ namespace ReflowLink.Protocol {
         public double TransmitMsPerByte { get; set; }
         public object SyncRoot => _sync;
 
-        private int _waiting;
+        // Shared with the other controller on a shared port: a Stop for one must also cut the other's poll short.
+        private readonly BusWaiters _waiting = transport is SharedSerialTransport sharedPort ? sharedPort.Waiters : new BusWaiters();
 
         /// <summary>
         /// True while a command (Stop, a write, a read the user asked for) waits for the bus. The background poll then
-        /// skips its optional readings, so the command goes out sooner.
+        /// skips its optional readings, so the command goes out sooner. On a shared port this counts the commands for
+        /// every controller on it.
         /// </summary>
-        public bool CommandWaiting => Volatile.Read(ref _waiting) > 0;
+        public bool CommandWaiting => Volatile.Read(ref _waiting.Count) > 0;
 
         /// <summary>Announces a command that's about to wait for <see cref="SyncRoot"/>; dispose once it has the lock.</summary>
         public IDisposable WaitingForBus() {
-            Interlocked.Increment(ref _waiting);
-            return new Scope(() => Interlocked.Decrement(ref _waiting));
+            Interlocked.Increment(ref _waiting.Count);
+            return new Scope(() => Interlocked.Decrement(ref _waiting.Count));
         }
 
         public event Action<TrafficEntry> Traffic;
