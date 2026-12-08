@@ -1,0 +1,18 @@
+Refuse to start a pattern changed on the two controllers
+
+With a second PC410 for the bed, Start read both patterns back and
+checked only that their steps, ramps and holds agree. A pattern changed
+on the controllers themselves still started, under the name of the
+profile ReflowLink had written there.
+
+2026-12-08: a settings import on the IR controller replaced pattern 0
+(Low-Steps-Test, 30..55 degC) with a 100..230 degC reflow that had the
+same ramps and holds. ReflowLink started it as "Low-Steps-Test".
+
+Start now also compares the IR and bed targets read back with the ones
+saved when ReflowLink wrote the pattern (PatternSync), half a degree
+allowed, and asks for the profile to be written again if they differ.
+Patterns ReflowLink never wrote are not checked, as before.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Lh5AyXKZpj1ePZqqZ5BFfb

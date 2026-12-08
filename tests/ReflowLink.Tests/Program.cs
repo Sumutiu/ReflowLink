@@ -607,6 +607,24 @@ namespace ReflowLink.Tests {
                 False(new PatternSync { Steps = 2 }.HasTargets, "saved before 2.1: no targets");
             });
 
+            Run("Two PC410s: a pattern changed on the controllers is not started under the profile's name", () => {
+                var p = new ReflowProfile();
+                p.Steps.Add(new ProfileStep(1.0, 30, 0) { BedTarget = 30 });
+                p.Steps.Add(new ProfileStep(0.8, 35, 0) { BedTarget = 35 });
+                var sync = PatternSync.From(0, p);
+                var read = new ReflowProfile();
+                read.Steps.Add(new ProfileStep(1.0, 30, 0) { BedTarget = 30 });
+                read.Steps.Add(new ProfileStep(0.8, 35.4, 0) { BedTarget = 35 });
+                True(sync.MatchesPair(read), "same profile, whole degrees");
+                // 2026-12-08: a settings import on the IR controller replaced its pattern 0; same ramps and holds.
+                read.Steps[0].Target = 100;
+                False(sync.MatchesPair(read), "IR targets changed");
+                read.Steps[0].Target = 30;
+                read.Steps[1].BedTarget = 55;
+                False(sync.MatchesPair(read), "bed targets changed");
+                False(new PatternSync { Steps = 2 }.MatchesPair(read), "nothing saved: no match");
+            });
+
             Run("Single PC410: the bed setpoint follows the IR program step by step", () => {
                 var plan = new BedPlan([120, 160, 205], [100, 130, 150], irStart: 25, bedStart: 25);
                 Eq(25.0, plan.SetpointAt(1, 25));

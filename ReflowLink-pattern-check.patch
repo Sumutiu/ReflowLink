@@ -1,0 +1,68 @@
+diff --git a/src/ReflowLink/Model/AppSettings.cs b/src/ReflowLink/Model/AppSettings.cs
+index 354b4b2..b9285bf 100644
+--- a/src/ReflowLink/Model/AppSettings.cs
++++ b/src/ReflowLink/Model/AppSettings.cs
+@@ -522,6 +522,19 @@ namespace ReflowLink.Model {
+             return true;
+         }
+ 
++        /// <summary>
++        /// True when <paramref name="p"/> (read back from both controllers) has the steps, IR targets and bed targets saved
++        /// here. Allows half a degree, as a controller may keep whole degrees.
++        /// </summary>
++        public bool MatchesPair(ReflowProfile p) {
++            if (p == null || !HasTargets || p.Steps.Count != Steps) return false;
++            var ir = IrTargets;
++            var bed = BedTargets;
++            for (int i = 0; i < Steps; i++)
++                if (Math.Abs(p.Steps[i].Target - ir[i]) > 0.6 || Math.Abs(p.Steps[i].BedTarget - bed[i]) > 0.6) return false;
++            return true;
++        }
++
+         private static List<double> ParseList(string s) {
+             var list = new List<double>();
+             if (string.IsNullOrWhiteSpace(s)) return list;
+diff --git a/src/ReflowLink/UI/Pages/DashboardPage.cs b/src/ReflowLink/UI/Pages/DashboardPage.cs
+index d3d3096..a346b99 100644
+--- a/src/ReflowLink/UI/Pages/DashboardPage.cs
++++ b/src/ReflowLink/UI/Pages/DashboardPage.cs
+@@ -793,6 +793,10 @@ namespace ReflowLink.UI.Pages {
+                 // The bed targets kept by ReflowLink must belong to the profile the pattern holds now.
+                 if (single && !sync.Matches(p))
+                     throw new ProfileRejectedException(slot, [$"Pattern {slot} was changed since ReflowLink saved its bed targets. Write the profile to it again."], false, false);
++                // Two controllers keep the program themselves, but one changed elsewhere (front panel, a settings import
++                // on the controller, other software) must not run under the name of the profile ReflowLink wrote there.
++                if (both && sync?.HasTargets == true && !sync.MatchesPair(p))
++                    throw new ProfileRejectedException(slot, [$"Pattern {slot} on the controllers no longer holds the profile ReflowLink wrote to it. Write the profile to it again."], false, false);
+                 ct.ThrowIfCancellationRequested(); // Stop pressed while checking: don't start
+                 PatternPair.Start(ir, bed, slot);
+                 return p;
+diff --git a/tests/ReflowLink.Tests/Program.cs b/tests/ReflowLink.Tests/Program.cs
+index d212872..6e8d470 100644
+--- a/tests/ReflowLink.Tests/Program.cs
++++ b/tests/ReflowLink.Tests/Program.cs
+@@ -607,6 +607,24 @@ namespace ReflowLink.Tests {
+                 False(new PatternSync { Steps = 2 }.HasTargets, "saved before 2.1: no targets");
+             });
+ 
++            Run("Two PC410s: a pattern changed on the controllers is not started under the profile's name", () => {
++                var p = new ReflowProfile();
++                p.Steps.Add(new ProfileStep(1.0, 30, 0) { BedTarget = 30 });
++                p.Steps.Add(new ProfileStep(0.8, 35, 0) { BedTarget = 35 });
++                var sync = PatternSync.From(0, p);
++                var read = new ReflowProfile();
++                read.Steps.Add(new ProfileStep(1.0, 30, 0) { BedTarget = 30 });
++                read.Steps.Add(new ProfileStep(0.8, 35.4, 0) { BedTarget = 35 });
++                True(sync.MatchesPair(read), "same profile, whole degrees");
++                // 2026-12-08: a settings import on the IR controller replaced its pattern 0; same ramps and holds.
++                read.Steps[0].Target = 100;
++                False(sync.MatchesPair(read), "IR targets changed");
++                read.Steps[0].Target = 30;
++                read.Steps[1].BedTarget = 55;
++                False(sync.MatchesPair(read), "bed targets changed");
++                False(new PatternSync { Steps = 2 }.MatchesPair(read), "nothing saved: no match");
++            });
++
+             Run("Single PC410: the bed setpoint follows the IR program step by step", () => {
+                 var plan = new BedPlan([120, 160, 205], [100, 130, 150], irStart: 25, bedStart: 25);
+                 Eq(25.0, plan.SetpointAt(1, 25));
