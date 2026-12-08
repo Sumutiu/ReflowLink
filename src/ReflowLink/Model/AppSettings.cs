@@ -522,6 +522,19 @@ namespace ReflowLink.Model {
             return true;
         }
 
+        /// <summary>
+        /// True when <paramref name="p"/> (read back from both controllers) has the steps, IR targets and bed targets saved
+        /// here. Allows half a degree, as a controller may keep whole degrees.
+        /// </summary>
+        public bool MatchesPair(ReflowProfile p) {
+            if (p == null || !HasTargets || p.Steps.Count != Steps) return false;
+            var ir = IrTargets;
+            var bed = BedTargets;
+            for (int i = 0; i < Steps; i++)
+                if (Math.Abs(p.Steps[i].Target - ir[i]) > 0.6 || Math.Abs(p.Steps[i].BedTarget - bed[i]) > 0.6) return false;
+            return true;
+        }
+
         private static List<double> ParseList(string s) {
             var list = new List<double>();
             if (string.IsNullOrWhiteSpace(s)) return list;

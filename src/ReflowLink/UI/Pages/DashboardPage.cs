@@ -793,6 +793,10 @@ namespace ReflowLink.UI.Pages {
                 // The bed targets kept by ReflowLink must belong to the profile the pattern holds now.
                 if (single && !sync.Matches(p))
                     throw new ProfileRejectedException(slot, [$"Pattern {slot} was changed since ReflowLink saved its bed targets. Write the profile to it again."], false, false);
+                // Two controllers keep the program themselves, but one changed elsewhere (front panel, a settings import
+                // on the controller, other software) must not run under the name of the profile ReflowLink wrote there.
+                if (both && sync?.HasTargets == true && !sync.MatchesPair(p))
+                    throw new ProfileRejectedException(slot, [$"Pattern {slot} on the controllers no longer holds the profile ReflowLink wrote to it. Write the profile to it again."], false, false);
                 ct.ThrowIfCancellationRequested(); // Stop pressed while checking: don't start
                 PatternPair.Start(ir, bed, slot);
                 return p;
