@@ -26,12 +26,11 @@ namespace ReflowLink.UI.Pages {
             regulation.AddRow("Proportional band", Num(1, 200, 1, 1, s.ProportionalBand, "°C", v => s.ProportionalBand = v),
                 "Full power when the bed is this far below its setpoint, less as it gets closer. Wider is gentler.");
             regulation.AddRow("Integral time", Num(0, 3600, 0, 10, s.IntegralSeconds, "s", v => s.IntegralSeconds = v),
-                "Removes the offset that's left at the setpoint. Shorter acts faster; 0 switches it off.");
+                "Removes the difference that's left at the setpoint. Shorter acts faster; 0 switches it off.");
             regulation.AddRow("Cycle time", Num(4, 120, 0, 1, s.CycleSeconds, "s", v => s.CycleSeconds = v),
                 "OUT2 is on for the demanded share of each cycle (a 10 s cycle at 40 % is 4 s on, 6 s off). "
                 + "Longer cycles switch less often, which spares a relay on OUT2.");
-            regulation.AddRow("Bed offset", Num(-BedSwitchSettings.MaxOffset, BedSwitchSettings.MaxOffset, 1, 0.5, s.TemperatureOffset, "°C",
-                    v => { s.TemperatureOffset = v; ShowLive(); }),
+            regulation.AddRow("Bed offset", Num(-BedSwitchSettings.MaxOffset, BedSwitchSettings.MaxOffset, 1, 0.5, s.TemperatureOffset, "°C", v => s.TemperatureOffset = v),
                 "Added to the IN2 (P2) reading to give the bed temperature: −3 if P2 reads 3 °C high. "
                 + "Regulation, Wait for Bed, the bed limit, the Dashboard and the log all use the corrected value.");
             regulation.Add(new ThemedLabel(

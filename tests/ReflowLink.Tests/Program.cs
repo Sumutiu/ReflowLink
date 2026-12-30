@@ -863,6 +863,15 @@ namespace ReflowLink.Tests {
                         $"P2 {raw:0.0} gives bed {ctl.BedTemperature:0.0}");
                     True(WaitFor(() => ctl.Last?.Pv is double pv && Math.Abs(pv - (device.Last.Pv2.Value - 7.5)) < 0.05, 3000),
                         "the bed telemetry (Dashboard, log) carries the corrected value");
+
+                    // The bed limit goes by the corrected temperature: here IN2 is below the limit, the bed above it.
+                    settings.Bed.MaxTemperature = raw + 10;
+                    settings.Bed.Switching.TemperatureOffset = 15;
+                    settings.SetSync(0, SlowBed());
+                    device.RunAsync(d => d.Start(0)).Wait();
+                    ctl.Begin(BedPlan.From(settings.SyncFor(0), 25, 25));
+                    True(WaitFor(() => ctl.Reason.StartsWith("Above"), 5000), "above the limit: " + ctl.Reason);
+                    False(ctl.WantOn, "OUT2 stays off");
                 } finally {
                     device.Dispose();
                 }

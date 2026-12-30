@@ -235,7 +235,8 @@ namespace ReflowLink.UI.Pages {
             _irConn.Reading.AddRow("IN2 reading", _irIn2,
                 "Shows this controller's second input (IN2, terminals 16 + / 17 −) as “IN2 (Top IR)” on the Dashboard, chart and CSV, "
                 + "for information only. With single PC410 bed control IN2 is the bed temperature, so it's always read. A thermocouple shared with "
-                + "another controller can read a few degrees off: compare it once with that controller's display.");
+                + "another controller can read a few degrees off: compare it once with that controller's display. With a single PC410 you can "
+                + "correct it with the bed offset, under Bed Heat → Switching.");
 
             _bedConn = BuildConnection("Serial link to the second PC410 that controls the bottom heater", s.Bed, State.BedChannel);
             _bedConn.Link.AddRow("Ramp rate unit", DropDown(180, RampUnits, s.Bed.RampUnit == RampUnit.PerMinute ? 1 : 0, i => {

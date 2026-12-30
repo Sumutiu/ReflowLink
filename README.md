@@ -44,7 +44,7 @@ Each PC410 has a second input, IN2 (terminals 16 + / 17 −, read as `P2`). *Set
 | Single PC410 | always read: it's the bed temperature (*Bed temperature (IN2)*) | not available |
 | Second PC410 | optional | optional |
 
-On the Dashboard it's the line *IN2* on that controller's plate, and a curve of its own on the chart (*IN2 (Top IR)*, *IN2 (Bed Heat)*). A thermocouple shared with another controller can read a few degrees off: compare it once with that controller's display.
+On the Dashboard it's the line *IN2* on that controller's plate, and a curve of its own on the chart (*IN2 (Top IR)*, *IN2 (Bed Heat)*). A thermocouple shared with another controller can read a few degrees off: compare it once with that controller's display. With a single PC410 you can correct it, see *Bed offset* below.
 
 ### Single PC410 (IN2 + OUT2)
 
@@ -54,9 +54,10 @@ The bed keeps its own controller (for example the REX-C100), but its output reac
 - **PC410 setup** (configuration menu, LOC 808): `0P2 = AL02`, `AL02 = HIAL`.
 - **Switching:** ReflowLink writes alarm 2: `A2 = 001` makes the high alarm active, so OUT2 closes and the bed may heat; `A2 = 500` clears it, so OUT2 opens. It only writes when OUT2 has to change, and reads `A2` back to check.
 - **Regulation:** ReflowLink runs the bed's program the way a second PC410 would. Each step ramps the bed setpoint to the step's bed target at its bed ramp, then holds it for the step's hold time; like the PC410, the program waits while the bed lags its setpoint by more than the bed holdback. That holdback isn't in the controller: ReflowLink keeps it for each pattern. A PI regulator turns the difference between setpoint and IN2 into an on/off share of each cycle (*Bed Heat → Switching*: proportional band, integral time, cycle time). For that, the controller is read at least once a second, even if the poll interval in Settings is longer. *Wait for Bed* and *Wait for IR* work as with a second PC410: the heater at its set temperature first waits there for the other, then both do the hold time. (A pattern written by an older version, without bed ramps, keeps the old behaviour until it's written again: the bed setpoint follows the IR program.)
+- **Bed offset** (*Bed Heat → Switching*, up to 50 °C either way, 0 by default): added to the IN2 reading to give the bed temperature, for example −3 if IN2 reads 3 °C high. Everything uses the corrected value: regulation, *Wait for Bed*, the bed limit, the Dashboard and the CSV log.
 - **Bed targets:** no controller stores them, so ReflowLink keeps them per pattern when the profile is written, with the bed ramps and holdback, and restores them when the pattern is read back (only if its IR targets, IR ramps and hold times still match; otherwise the editor shows the IR targets for the bed, with a warning). A pattern without saved bed targets, or changed since, can't be started. When a pattern is started on the front panel, the bed is only heated if ReflowLink has read or written that pattern since ReflowLink was started; otherwise it stays off and the Dashboard shows *Pattern not checked*.
 - **Safety:** the bed is switched off on Stop, at the end of a run, when no bed reading arrives (the IR program is stopped too), above the bed limit, before disconnecting, when changing the bed setting and when closing ReflowLink; a bed left switched on is switched off while no program runs. The same happens when the current step (`SE`) or the program state (`OS`) stays unreadable; a reading missed for up to 5 seconds is bridged with the last good one, so a glitch on the cable doesn't switch OUT2 off and straight back on. After disconnecting and connecting again during a run, the bed stays off until the next run. If ReflowLink crashes or the USB cable is pulled while OUT2 is on, nothing in software can switch it off: keep the bed controller behind OUT2 at the highest bed temperature you allow, or fit a thermostat.
-- **CSV logs** get the bed columns plus `bed_out2`.
+- **CSV logs** get the bed columns plus `bed_out2`. `bed_pv_c` includes the bed offset, and the lines above the columns name it.
 
 ### Second PC410
 

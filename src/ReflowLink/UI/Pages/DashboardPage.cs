@@ -1174,9 +1174,11 @@ namespace ReflowLink.UI.Pages {
                 "Bed heat: " + State.BedMode switch { BedMode.SinglePc410 => "single PC410 (IN2 + OUT2)", BedMode.SecondPc410 => "second PC410", _ => "off" },
                 "Pattern: " + (pattern?.ToString() ?? "unknown"),
             };
+            var c = CultureInfo.InvariantCulture;
+            double offset = s.Bed.Switching.TemperatureOffset;
+            if (State.SingleBed && offset != 0) lines.Add($"Bed offset: {offset.ToString("+0.#;-0.#", c)} °C, included in bed_pv_c");
             if (prof != null) {
                 if (!string.IsNullOrWhiteSpace(prof.Name)) lines.Add("Profile: " + prof.Name);
-                var c = CultureInfo.InvariantCulture;
                 if (prof.ConstantTemperature) {
                     string bedPart = !Bed ? "" : $", bed {prof.ConstantBedTarget.ToString("0.#", c)} °C at {prof.ConstantBedRamp.ToString("0.####", c)} °C/s";
                     lines.Add($"Constant temperature: {prof.ConstantTarget.ToString("0.#", c)} °C at {prof.ConstantRamp.ToString("0.####", c)} °C/s{bedPart}, until Stop");
