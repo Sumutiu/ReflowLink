@@ -517,7 +517,7 @@ namespace ReflowLink.UI.Pages {
             sb.AppendLine($"Bed heat: {State.BedMode}; bed limit {s.Bed.MaxTemperature:0.#} °C; IN2 readings: Top IR {s.ReadIn2}, Bed {s.Bed.ReadIn2}");
             if (State.SingleBed) {
                 var w = s.Bed.Switching;
-                sb.AppendLine($"Bed switching: band {w.ProportionalBand:0.#} °C, integral {w.IntegralSeconds:0} s, cycle {w.CycleSeconds:0} s, A2 writes {w.TotalWrites}");
+                sb.AppendLine($"Bed switching: band {w.ProportionalBand:0.#} °C, integral {w.IntegralSeconds:0} s, cycle {w.CycleSeconds:0} s, offset {w.TemperatureOffset:+0.0;-0.0;0} °C, A2 writes {w.TotalWrites}");
             }
             foreach (var ch in new[] { State.Ir, State.BedChannel }) {
                 var d = ch.Device;

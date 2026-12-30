@@ -848,6 +848,26 @@ namespace ReflowLink.Tests {
                 }
             });
 
+            Run("Single PC410: the bed offset is added to the IN2 (P2) reading", () => {
+                var settings = new AppSettings();
+                settings.Bed.Mode = BedMode.SinglePc410;
+                settings.Bed.Switching.TemperatureOffset = -7.5;
+                var device = new DeviceService();
+                try {
+                    device.ConnectAsync(new ConnectionOptions { UseSimulator = true, PollIntervalMs = 200 }).Wait();
+                    device.ReadIn2 = device.ReadAlarm2 = true;
+                    var ctl = new BedSwitchController(device, settings) { Enabled = true };
+                    True(WaitFor(() => ctl.BedTemperature.HasValue && device.Last?.Pv2 != null, 5000), "bed read");
+                    double raw = device.Last.Pv2.Value;
+                    True(WaitFor(() => Math.Abs(ctl.BedTemperature.Value - (device.Last.Pv2.Value - 7.5)) < 0.05, 3000),
+                        $"P2 {raw:0.0} gives bed {ctl.BedTemperature:0.0}");
+                    True(WaitFor(() => ctl.Last?.Pv is double pv && Math.Abs(pv - (device.Last.Pv2.Value - 7.5)) < 0.05, 3000),
+                        "the bed telemetry (Dashboard, log) carries the corrected value");
+                } finally {
+                    device.Dispose();
+                }
+            });
+
             Run("Single PC410: an unchecked front-panel start and a run already going don't heat the bed", () => {
                 var settings = new AppSettings();
                 settings.Bed.Mode = BedMode.SinglePc410;
@@ -2240,7 +2260,12 @@ namespace ReflowLink.Tests {
                 var s = new AppSettings { MaxTemperature = double.NaN, PreviewStartTemperature = double.NaN, SimulatorSpeed = double.NaN, SettingsVersion = 2 };
                 s.Bed.MaxTemperature = double.NaN;
                 s.Bed.Switching.ProportionalBand = double.NaN;
+                s.Bed.Switching.TemperatureOffset = double.NaN;
                 s.Sanitize();
+                Eq(0.0, s.Bed.Switching.TemperatureOffset);
+                Eq(-BedSwitchSettings.MaxOffset, new BedSwitchSettings { TemperatureOffset = -500 }.Sanitize().TemperatureOffset);
+                Eq(BedSwitchSettings.MaxOffset, new BedSwitchSettings { TemperatureOffset = 500 }.Sanitize().TemperatureOffset);
+                Eq(-3.5, new BedSwitchSettings { TemperatureOffset = -3.5 }.Sanitize().TemperatureOffset);
                 Eq(260.0, s.MaxTemperature);
                 Eq(260.0, s.Bed.MaxTemperature);
                 Eq(25.0, s.PreviewStartTemperature);

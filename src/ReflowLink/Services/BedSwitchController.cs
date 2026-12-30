@@ -465,8 +465,9 @@ namespace ReflowLink.Services {
             double dt = double.IsNaN(_lastProcessTime) ? 0 : Math.Max(0, Math.Min(5 * Math.Max(1, _ir.TimeScale), now - _lastProcessTime));
             _lastProcessTime = now;
 
+            // The raw reading decides whether there is a sensor; the offset corrects it.
             if (t.Pv2 is double p2 && p2 > MinValid && p2 < MaxValid) {
-                BedTemperature = p2;
+                BedTemperature = p2 + s.TemperatureOffset;
                 _lastBedReading = DateTime.Now;
             } else if ((DateTime.Now - _lastBedReading).TotalSeconds > StaleSeconds) {
                 BedTemperature = null;

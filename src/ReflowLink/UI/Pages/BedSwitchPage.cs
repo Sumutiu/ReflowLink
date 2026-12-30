@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Marius Sumutiu. All rights reserved.
 
 using System;
+using ReflowLink.Model;
 using ReflowLink.Protocol;
 using ReflowLink.UI.Controls;
 
@@ -29,6 +30,10 @@ namespace ReflowLink.UI.Pages {
             regulation.AddRow("Cycle time", Num(4, 120, 0, 1, s.CycleSeconds, "s", v => s.CycleSeconds = v),
                 "OUT2 is on for the demanded share of each cycle (a 10 s cycle at 40 % is 4 s on, 6 s off). "
                 + "Longer cycles switch less often, which spares a relay on OUT2.");
+            regulation.AddRow("Bed offset", Num(-BedSwitchSettings.MaxOffset, BedSwitchSettings.MaxOffset, 1, 0.5, s.TemperatureOffset, "°C",
+                    v => { s.TemperatureOffset = v; ShowLive(); }),
+                "Added to the IN2 (P2) reading to give the bed temperature: −3 if P2 reads 3 °C high. "
+                + "Regulation, Wait for Bed, the bed limit, the Dashboard and the log all use the corrected value.");
             regulation.Add(new ThemedLabel(
                 "ReflowLink runs the bed's program the way a second PC410 would: each step ramps the bed setpoint to the Bed Heat target "
                 + "at the step's bed ramp, then holds it for the step's hold time, and waits while the bed lags by more than the bed holdback. "
@@ -45,7 +50,7 @@ namespace ReflowLink.UI.Pages {
 
             // ---------------------------------------------------------------- live
             var live = new Section("Live", "Updated with every poll of the Top IR controller", 0);
-            _rowBed = live.Add(new InfoRow("Bed temperature (P2)"), 10);
+            _rowBed = live.Add(new InfoRow("Bed temperature (P2 + offset)"), 10);
             _rowSp = live.Add(new InfoRow("Bed setpoint"));
             _rowDemand = live.Add(new InfoRow("Demand"));
             _rowOut2 = live.Add(new InfoRow("OUT2"));

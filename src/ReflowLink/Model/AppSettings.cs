@@ -403,6 +403,11 @@ namespace ReflowLink.Model {
         public double IntegralSeconds { get; set; } = 240;
         /// <summary>Length of one on/off cycle (s).</summary>
         public double CycleSeconds { get; set; } = 10;
+        /// <summary>
+        /// Added to the IN2 (P2) reading to give the bed temperature (°C): −3 if P2 reads 3 °C high. Used for everything
+        /// done with the bed temperature: regulation, Wait for Bed, the bed limit, the Dashboard and the log.
+        /// </summary>
+        public double TemperatureOffset { get; set; }
         /// <summary>A2 writes made over the lifetime of these settings (each one switches OUT2).</summary>
         public long TotalWrites { get; set; }
 
@@ -411,9 +416,13 @@ namespace ReflowLink.Model {
             ProportionalBand = Clamp(ProportionalBand, 1, 200, d.ProportionalBand);
             IntegralSeconds = Clamp(IntegralSeconds, 0, 3600, d.IntegralSeconds);
             CycleSeconds = Clamp(CycleSeconds, 4, 120, d.CycleSeconds);
+            TemperatureOffset = Clamp(TemperatureOffset, -MaxOffset, MaxOffset, d.TemperatureOffset);
             TotalWrites = Math.Max(0, TotalWrites);
             return this;
         }
+
+        /// <summary>Largest bed temperature offset allowed either way (°C).</summary>
+        public const double MaxOffset = 50;
 
         private static double Clamp(double value, double min, double max, double fallback) =>
             double.IsNaN(value) ? fallback : Math.Max(min, Math.Min(max, value));
